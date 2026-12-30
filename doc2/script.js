@@ -21,6 +21,29 @@ $(document).ready(function () {
     ]
   };
 
+  var DEFAULT_VALUES = {
+    fullName: 'Kavana P Basapur',
+    dateOfBirth: '2006-05-10',
+    gender: 'Female',
+    nationality: 'Indian',
+    email: 'kavanapbasapur@gmail.com',
+    phone: '+91 98450 21478',
+    streetAddress: '42 MG Road',
+    city: 'Bengaluru',
+    state: 'Karnataka',
+    postalCode: '560038',
+    country: 'India',
+    applicationType: 'Undergraduate',
+    program: 'B.S. in Computer Science',
+    intakeTerm: 'Fall 2027',
+    studyMode: 'Full-Time',
+    previousInstitution: 'Pre-University College, Bengaluru',
+    gpa: '89.5',
+    skills: ['HTML & CSS', 'JavaScript', 'jQuery', 'PHP'],
+    statementOfPurpose:
+      'I am applying to strengthen my skills in web development, cloud deployment, and full-stack software engineering using HTML, CSS, JavaScript, jQuery, and PHP.'
+  };
+
   function populatePrograms() {
     var selectedType = $('#applicationType').val();
     var list = PROGRAMS[selectedType] || [];
@@ -30,7 +53,107 @@ $(document).ready(function () {
     });
   }
 
+  function setSelectValueCaseInsensitive($select, value) {
+    if (!value) return;
+    var target = value.trim().toLowerCase();
+    $select.find('option').each(function () {
+      if ($(this).val().toLowerCase() === target) {
+        $select.val($(this).val());
+        return false;
+      }
+    });
+  }
+
+  function fillDefaults() {
+    $('#fullName').val(DEFAULT_VALUES.fullName);
+    $('#dateOfBirth').val(DEFAULT_VALUES.dateOfBirth);
+    setSelectValueCaseInsensitive($('#gender'), DEFAULT_VALUES.gender);
+    $('#nationality').val(DEFAULT_VALUES.nationality);
+    $('#email').val(DEFAULT_VALUES.email);
+    $('#phone').val(DEFAULT_VALUES.phone);
+    $('#streetAddress').val(DEFAULT_VALUES.streetAddress);
+    $('#city').val(DEFAULT_VALUES.city);
+    $('#state').val(DEFAULT_VALUES.state);
+    $('#postalCode').val(DEFAULT_VALUES.postalCode);
+    $('#country').val(DEFAULT_VALUES.country);
+    setSelectValueCaseInsensitive($('#applicationType'), DEFAULT_VALUES.applicationType);
+    populatePrograms();
+    setSelectValueCaseInsensitive($('#program'), DEFAULT_VALUES.program);
+    setSelectValueCaseInsensitive($('#intakeTerm'), DEFAULT_VALUES.intakeTerm);
+    setSelectValueCaseInsensitive($('#studyMode'), DEFAULT_VALUES.studyMode);
+    $('#previousInstitution').val(DEFAULT_VALUES.previousInstitution);
+    $('#gpa').val(DEFAULT_VALUES.gpa);
+    $('#statementOfPurpose').val(DEFAULT_VALUES.statementOfPurpose);
+
+    var defaultSkills = DEFAULT_VALUES.skills.map(function (s) {
+      return s.toLowerCase();
+    });
+    $('input[name="skills[]"]').each(function () {
+      if (defaultSkills.indexOf(String($(this).val()).toLowerCase()) !== -1) {
+        $(this).prop('checked', true);
+      }
+    });
+  }
+
+  function populateFromQueryParams() {
+    var params = new URLSearchParams(window.location.search);
+    if (!params.toString()) return;
+
+    var textMappings = [
+      { keys: ['name', 'fullName'], selector: '#fullName' },
+      { keys: ['dob', 'dateOfBirth'], selector: '#dateOfBirth' },
+      { keys: ['nationality'], selector: '#nationality' },
+      { keys: ['email'], selector: '#email' },
+      { keys: ['phone'], selector: '#phone' },
+      { keys: ['address', 'streetAddress'], selector: '#streetAddress' },
+      { keys: ['city'], selector: '#city' },
+      { keys: ['state'], selector: '#state' },
+      { keys: ['postalCode', 'zip'], selector: '#postalCode' },
+      { keys: ['country'], selector: '#country' },
+      { keys: ['institution', 'previousInstitution'], selector: '#previousInstitution' },
+      { keys: ['gpa'], selector: '#gpa' },
+      { keys: ['statement', 'statementOfPurpose'], selector: '#statementOfPurpose' }
+    ];
+
+    $.each(textMappings, function (_i, mapping) {
+      for (var k = 0; k < mapping.keys.length; k++) {
+        var val = params.get(mapping.keys[k]);
+        if (val !== null && val.trim() !== '') {
+          $(mapping.selector).val(val.trim());
+          break;
+        }
+      }
+    });
+
+    setSelectValueCaseInsensitive($('#gender'), params.get('gender'));
+
+    var appType = params.get('applicationType') || params.get('type');
+    if (appType) {
+      setSelectValueCaseInsensitive($('#applicationType'), appType);
+      populatePrograms();
+    }
+
+    setSelectValueCaseInsensitive($('#program'), params.get('program'));
+    setSelectValueCaseInsensitive($('#intakeTerm'), params.get('intakeTerm') || params.get('intake'));
+    setSelectValueCaseInsensitive($('#studyMode'), params.get('studyMode') || params.get('mode'));
+
+    var skillsParam = params.get('skills');
+    if (skillsParam) {
+      var wanted = skillsParam.split(',').map(function (s) {
+        return s.trim().toLowerCase();
+      });
+      $('input[name="skills[]"]').each(function () {
+        var skillVal = String($(this).val()).toLowerCase();
+        $(this).prop('checked', wanted.indexOf(skillVal) !== -1);
+      });
+    }
+  }
+
   populatePrograms();
+  fillDefaults();
+  populateFromQueryParams();
+  $('#charCount').text(($('#statementOfPurpose').val() || '').trim().length + ' characters');
+
   $('#applicationType').on('change', populatePrograms);
 
   $('#statementOfPurpose').on('input', function () {
@@ -152,3 +275,4 @@ $(document).ready(function () {
     $('#registrationForm').removeClass('hidden');
   });
 });
+  
